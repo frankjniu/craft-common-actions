@@ -10,6 +10,9 @@ name: "Pull request lint"
 #     workflow_dispatch:
 #       inputs:
 #         pr: { description: "Pull request number", type: string, required: true }
+#   # Required: the lint job runs the pull request's code, and a manual run would otherwise
+#   # write the default branch's cache entries.
+#   cache-mode: read
 #   concurrency:
 #     group: lint-${{ inputs.pr }}
 #     cancel-in-progress: true
@@ -158,7 +161,8 @@ jobs:
 
   # The steps and environment of gate.yml's `lint` leg. gate.yml checks out the commit of its own
   # run, so it cannot lint a pull request from here. This job runs the pull request's code: its
-  # token only reads, and it saves no cache.
+  # token only reads, and gate-setup saves no cache. The caller's `cache-mode: read` keeps the
+  # code it runs from writing the default branch's cache entries.
   lint:
     name: lint (ubuntu-24.04)
     needs: resolve

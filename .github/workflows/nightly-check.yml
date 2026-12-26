@@ -6,6 +6,7 @@ name: "Nightly check"
 #
 #   jobs:
 #     nightly-check:
+#       permissions: { contents: read }
 #       uses: storytold/craft-common-actions/.github/workflows/nightly-check.yml@main
 #       with:
 #         shell-scripts: packaging/nightly-common.sh packaging/linux/nightly.sh

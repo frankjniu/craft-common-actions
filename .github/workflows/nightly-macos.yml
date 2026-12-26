@@ -9,7 +9,11 @@ name: "Nightly macOS build"
 #
 #   jobs:
 #     build:
-#       if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'full-ci')
+#       if: >-
+#         github.event_name == 'workflow_dispatch' ||
+#         (contains(github.event.pull_request.labels.*.name, 'full-ci') &&
+#          (github.event.action != 'labeled' || github.event.label.name == 'full-ci'))
+#       permissions: { contents: read }
 #       uses: storytold/craft-common-actions/.github/workflows/nightly-macos.yml@main
 #       with:
 #         app-name: vectorcraft
