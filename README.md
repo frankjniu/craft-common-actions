@@ -1491,6 +1491,29 @@ owner's permissions. Tags default to the branch name, the semver tag and `latest
 branch, and the `tags` input replaces those metadata-action rules. `timeout-minutes` (default 60)
 bounds each platform build; the manifest merge has its own 15-minute limit.
 
+### 12. App-side jobs as shared workflows
+
+Jobs that an app used to write out in its own workflows. Each file's header comment has a caller
+example; the caller keeps its triggers, concurrency and the `if` that decides when the job runs.
+
+- `pr-lint.yml`: gate.yml's lint leg (`lint-command`) alone on one open pull request, from a
+  `workflow_dispatch` with the pull request's number. It lints the head merged with the newest base
+  and reports the result as a commit status (`status-context`, default `lint`) on the head.
+- `nightly-check.yml`: an app's Nightly packaging suites without a feed run: its Python suite,
+  `bash -n` and shellcheck of its nightly shell scripts, and its PowerShell suites on Windows.
+- `nightly-macos.yml`: builds the unsigned macOS Nightly (`packaging/macos/nightly.sh`) for
+  aarch64 and x86_64, checks it with `packaging/macos/nightly-verify.sh --expect unsigned` and keeps
+  the zip for seven days.
+- `nightly-dispatch.yml`: dispatches the release-ref signer for the exact completed producer run;
+  with `sonarcloud-wait-minutes`, only once the producer commit's SonarCloud analysis has posted
+  its check.
+- `cache-prune.yml`: `actions/cache-prune` after each main CI attempt; with `refill-workflow`, it
+  also starts that workflow on main when main has lost its cache entry (`refill-key-pattern`).
+- `cold-cache-clear.yml`: beside a nightly cold gate.yml run, deletes the old rolling crates entry
+  as the build starts saving its new one (`actions/cache-prune` `clear-rolling-on-save`).
+- `release-rpm-smoke.yml`: installs a release run's Linux RPMs on Fedora, Rocky Linux and openSUSE
+  (x86_64 and aarch64) under Xvfb and runs the caller's `check-script` in each container.
+
 ## Download a nightly web build
 
 Apps with a working web packager can opt in by setting `web-packages: true` on
