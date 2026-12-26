@@ -133,6 +133,8 @@ class CandidateTests(unittest.TestCase):
     def setUp(self):
         self.f = Fixture()
         nap = patch.object(c, 'RETRY_DELAY', 0, create=True); nap.start(); self.addCleanup(nap.stop)
+        # A missing analysis is refused at once in tests; the wait has its own test.
+        wait = patch.object(c, 'ANALYSIS_WAIT', 0); wait.start(); self.addCleanup(wait.stop)
 
     def admit(self, now=NOW):
         return c.admit_candidate(self.f.policy, self.f.producer, self.f.github, self.f.sonar, now=now)
@@ -749,6 +751,27 @@ class CandidateTests(unittest.TestCase):
         for reply in ({'total_count': 2, 'jobs': [{'id': 1}]}, {'total_count': 2, 'jobs': [{'id': 1}, {'id': 1}]}):
             with patch.object(self.f.github, 'request', return_value=reply), self.assertRaises(ValueError):
                 c.Reads(self.f.github, self.f.sonar).rows('github', '/jobs?filter=all', 'jobs')
+
+    @patch.object(c, 'ANALYSIS_WAIT', 10 * 60)
+    def test_admission_waits_for_a_late_sonar_analysis_then_refuses_after_the_bound(self):
+        calls = []
+        def late(*a, **k):
+            calls.append(1)
+            if len(calls) < 3: raise c.NotAnalysed('no Sonar main analysis of exact candidate C')
+            return 'admitted'
+        with patch.object(c, '_admit_once', side_effect=late), patch.object(c.time, 'sleep') as sleep:
+            self.assertEqual(c.admit_candidate(self.f.policy, self.f.producer, self.f.github, self.f.sonar, now=0), 'admitted')
+        self.assertEqual(len(calls), 3); self.assertEqual(sleep.call_count, 2)
+        clock = iter(range(0, 10 ** 6, c.ANALYSIS_POLL))
+        with patch.object(c, '_admit_once', side_effect=c.NotAnalysed('no Sonar main analysis of exact candidate C')), \
+             patch.object(c.time, 'sleep'), patch.object(c.time, 'monotonic', side_effect=lambda: next(clock)), \
+             self.assertRaisesRegex(ValueError, 'no Sonar main analysis'):
+            c.admit_candidate(self.f.policy, self.f.producer, self.f.github, self.f.sonar, now=0)
+        # Any other refusal is not waited on.
+        with patch.object(c, '_admit_once', side_effect=c.n.InvalidNightly('gate failed')), patch.object(c.time, 'sleep') as sleep, \
+             self.assertRaisesRegex(ValueError, 'gate failed'):
+            c.admit_candidate(self.f.policy, self.f.producer, self.f.github, self.f.sonar, now=0)
+        sleep.assert_not_called()
 
     def test_a_list_that_grows_while_read_is_read_again_and_one_that_keeps_moving_refuses(self):
         page = lambda total, first: {'total_count': total, 'jobs': [{'id': i} for i in range(first, first + 100)]}
