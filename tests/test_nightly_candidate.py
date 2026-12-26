@@ -133,6 +133,8 @@ class CandidateTests(unittest.TestCase):
     def setUp(self):
         self.f = Fixture()
         nap = patch.object(c, 'RETRY_DELAY', 0, create=True); nap.start(); self.addCleanup(nap.stop)
+        # A missing analysis is refused at once in tests; the wait has its own test.
+        wait = patch.object(c, 'ANALYSIS_WAIT', 0); wait.start(); self.addCleanup(wait.stop)
 
     def admit(self, now=NOW):
         return c.admit_candidate(self.f.policy, self.f.producer, self.f.github, self.f.sonar, now=now)
@@ -750,6 +752,7 @@ class CandidateTests(unittest.TestCase):
             with patch.object(self.f.github, 'request', return_value=reply), self.assertRaises(ValueError):
                 c.Reads(self.f.github, self.f.sonar).rows('github', '/jobs?filter=all', 'jobs')
 
+    @patch.object(c, 'ANALYSIS_WAIT', 10 * 60)
     def test_admission_waits_for_a_late_sonar_analysis_then_refuses_after_the_bound(self):
         calls = []
         def late(*a, **k):

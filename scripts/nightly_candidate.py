@@ -57,7 +57,7 @@ class NotAnalysed(n.InvalidNightly):
     minutes after the workflow ends, so admission waits for it (ANALYSIS_WAIT) before refusing."""
 
 
-ANALYSIS_WAIT = 10 * 60  # seconds admission waits for C's analysis to appear; the validate job allows 20 min
+ANALYSIS_WAIT = 10 * 60  # seconds admission waits for C's analysis to appear; the validate job allows 35 min
 ANALYSIS_POLL = 60       # seconds between looks
 # Revalidation's fixed reads, one page each, on the normal path where main's latest analysis L is a
 # later commit than C: the Sonar snapshot (C's analysis, gate, latest analysis, the C-in-L compare,
@@ -661,10 +661,12 @@ def admit_candidate(policy, producer, github, sonar, *, now):
             return _retrying(lambda when: _admit_once(policy, producer, github, sonar, now=when),
                              now + (time.monotonic() - started))
         except NotAnalysed:
-            if time.monotonic() - started + ANALYSIS_POLL > ANALYSIS_WAIT:
+            left = ANALYSIS_WAIT - (time.monotonic() - started)
+            if left <= 0:
                 raise
-            print(f'No Sonar main analysis of candidate C yet; looking again in {ANALYSIS_POLL} s', flush=True)
-            time.sleep(ANALYSIS_POLL)
+            pause = min(ANALYSIS_POLL, left)  # the last look comes at the end of the wait, not a pause before it
+            print(f'No Sonar main analysis of candidate C yet; looking again in {pause:.0f} s', flush=True)
+            time.sleep(pause)
 
 
 def revalidate_candidate(policy, producer, receipt, github, sonar, *, now):
