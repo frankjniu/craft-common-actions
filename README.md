@@ -1259,6 +1259,7 @@ its own `key`:
 ```yaml
   turn:
     uses: storytold/craft-common-actions/.github/workflows/main-ci-turn.yml@main
+    with: { interval-minutes: 60 }
   test-without-heif:
     needs: turn
     if: ${{ !cancelled() && needs.turn.result != 'cancelled' && needs.turn.outputs.run != 'false' }}
@@ -1277,8 +1278,8 @@ on:
 permissions:
   contents: read
 
-# A newer push to a PR branch cancels its older run. Every push to main gets its own run, which the
-# gate's main CI turn lets work one at a time, skipping the ones a newer commit supersedes.
+# A newer push to a PR branch cancels its older run. Every push to main gets its own run and, with the
+# default main-ci-interval-minutes (0), tests its commit at once: no main commit is superseded.
 concurrency:
   group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
