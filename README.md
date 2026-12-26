@@ -1504,9 +1504,6 @@ example; the caller keeps its triggers, concurrency and the `if` that decides wh
 - `nightly-macos.yml`: builds the unsigned macOS Nightly (`packaging/macos/nightly.sh`) for
   aarch64 and x86_64, checks it with `packaging/macos/nightly-verify.sh --expect unsigned` and keeps
   the zip for seven days.
-- `nightly-dispatch.yml`: dispatches the release-ref signer for the exact completed producer run;
-  with `sonarcloud-wait-minutes`, only once the producer commit's SonarCloud analysis has posted
-  its check.
 - `cache-prune.yml`: `actions/cache-prune` after each main CI attempt; with `refill-workflow`, it
   also starts that workflow on main when main has lost its cache entry (`refill-key-pattern`).
 - `cold-cache-clear.yml`: beside a nightly cold gate.yml run, deletes the old rolling crates entry
